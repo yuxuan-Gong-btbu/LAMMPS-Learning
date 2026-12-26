@@ -1,0 +1,13 @@
+# 创建 LJ FCC 结构
+units           lj          # 单位制：Lennard-Jones
+atom_style      atomic      # 原子风格：点粒子
+boundary        p p p       # 边界条件：x/y/z 三个方向都是周期性边界p
+
+lattice         fcc 0.8442                  # 晶格：面心立方 约化数密度 rho* = 0.8442
+region          box block 0 10 0 10 0 10    # 模拟盒子区域：立方体 10 x 10 x 10
+create_box      1 box                       # 在 box 区域内所有 FCC 格点上放置 type = 1 的原子
+create_atoms    1 box                       # 按上面 region 的形状创建模拟盒子，并声明体系有 1 种原子类型
+mass            1 1.0                       # 给 type 1 的 原子指定质量 1.0 lj
+
+# 将结构写出供后续使用
+write_data      lj_structure.data

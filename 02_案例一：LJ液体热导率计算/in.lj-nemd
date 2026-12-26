@@ -1,0 +1,38 @@
+# LJ 液体热导率 — NEMD (Müller-Plathe)
+# 编写输入文件：NEMD 方法
+
+# 原理：每隔 N 步把"最冷层里最慢的原子"与"中间某一层里最快的原子"的速度互换，
+#       等于人为搬走/注入一份动能 -> 系统自发建立温度梯度；
+#       再用 Fourier 定律 kappa = J / |dT/dz| 反推，J 是自己施加的已知量。
+
+units           lj
+atom_style      atomic
+boundary        p p p
+
+read_data       lj_structure.data
+
+pair_style      lj/cut 2.5          # 势函数：Lennard-Jones 12-6 势 + 全局截断半径 rc = 2.5σ
+pair_coeff      1 1 1.0 1.0 2.5     # 为 type 1 与 type 1 的相互作用赋值：ε = 1.0、σ = 1.0、rc = 2.5
+
+velocity        all create 1.35 87287   # 给所有原子按目标温度 T* = 1.35 随机赋初速度 87287 是随机数种子，保证结果可复现
+
+# 先平衡
+fix             1 all npt temp 1.0 1.0 0.5 iso 0.0 0.0 5.0  # NPT 积分器，同时控制温度与压强
+run             20000                                       # 跑 20000 步；按默认 dt = 0.005，相当 100τ 的物理时间
+unfix           1                                           # 撤掉 NPT
+
+# NEMD: 沿 z 方向交换动能
+fix             1 all nve                               # 微正则积分：恒定 N、V、E，只用速度-Verlet 积分牛顿方程
+fix             2 all thermal/conductivity 100 z 20     # 核心指令：Müller-Plathe 动能交换
+
+# 采样温度分布
+compute         chunks all chunk/atom bin/1d z lower 0.05   # 定义空间分块：沿 z 方向做一维分层（每层厚度 0.05）
+fix             3 all ave/chunk 10 1000 10000 chunks temp file temp_profile.dat # 按层统计时间平均温度，并把温度剖面写入 temp_profile.dat
+
+# 计算每个原子的动能
+compute ke all ke/atom
+
+# 每1000步保存一次原子轨迹和动能
+dump 1 all custom 1000 dump.lammpstrj id type x y z c_ke
+
+run             200000

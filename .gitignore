@@ -1,0 +1,38 @@
+# 默认忽略所有文件
+*
+
+# 允许遍历文件夹
+!*/
+
+# 允许上传 Python 脚本
+!*.py
+
+# 允许上传 LAMMPS 输入脚本
+!in.*
+!*.in
+
+# 允许上传仓库首页说明
+!/README.md
+
+# 允许上传 Git 配置规则
+!/.gitignore
+
+# 忽略 PyCharm 配置
+.idea/
+
+# 忽略 Python 缓存及虚拟环境
+__pycache__/
+.venv/
+venv/
+
+# 允许上传学习笔记
+!/LAMMPS学习笔记/**/*.md
+
+# 允许上传学习笔记中的图片
+!/LAMMPS学习笔记/**/*.png
+!/LAMMPS学习笔记/**/*.jpg
+!/LAMMPS学习笔记/**/*.jpeg
+
+# 忽略 Obsidian 软件配置和回收站
+/LAMMPS学习笔记/.obsidian/
+/LAMMPS学习笔记/.trash/

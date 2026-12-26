@@ -1,0 +1,62 @@
+# ==========================================
+# LJ 液体热导率计算
+# Muller-Plathe 方法
+# ==========================================
+
+# 1. 初始化
+units           lj
+atom_style      atomic
+boundary        p p p
+
+# 2. 读取初始结构
+read_data       lj_structure.data
+
+# 3. 设置 LJ 势函数
+pair_style      lj/cut 2.5
+pair_coeff      1 1 1.0 1.0 2.5
+
+# 4. 设置时间步长
+timestep        0.005
+
+# 5. 初始化速度
+velocity        all create 1.35 87287
+
+# 6. 输出基本热力学信息
+thermo          1000
+thermo_style    custom step temp press density vol etotal
+
+# 7. NVT 平衡
+fix             1 all nvt temp 1.0 1.0 0.5  # 将 NPT 平衡修改为 NVT 平衡
+run             20000
+unfix           1
+
+# 8. 重置时间步编号
+reset_timestep  0
+
+# 9. NVE 积分
+fix             1 all nve
+
+# 10. Muller-Plathe 动能交换
+fix             2 all thermal/conductivity 100 z 20
+
+# 11. 沿 Z 方向划分20个温度采样层
+compute         chunks all chunk/atom bin/1d z lower 0.05 units reduced # 按照盒子长度的比例划分
+
+# 12. 输出温度分布
+fix             3 all ave/chunk 10 1000 10000 chunks temp file kappa_profile.dat
+
+# 13. 定义计算所需要的变量
+variable        simtime equal time
+variable        area equal lx*ly
+variable        height equal lz
+
+# 14. 输出累计交换能量、时间和盒子尺寸
+fix             4 all ave/time 100 1 10000 f_2 v_simtime v_area v_height file kappa_energy.dat
+
+# 15. 输出热力学数据
+thermo          1000
+thermo_style    custom step time temp press density lx ly lz f_2
+thermo_modify   norm no
+
+# 16. 进行非平衡分子动力学模拟
+run             200000
