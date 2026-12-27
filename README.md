@@ -12,6 +12,7 @@
 | 12.24 | ASE 基础建模与晶胞扩建 | [查看笔记](./LAMMPS学习笔记/Day1/) | [查看代码](./03_ASE与LAMMPS/Day01/) | ✅ |
 | 12.25 | 原子选层、删除与分子插入 | [查看笔记](./LAMMPS学习笔记/Day2/) | [查看代码](./03_ASE与LAMMPS/Day02/) | ✅ |
 | 12.26 | LAMMPS 数据读取、原子筛选与模型对比 | [查看笔记](./LAMMPS学习笔记/Day3/) | [查看代码](./03_ASE与LAMMPS/Day03/) | ✅ |
+| 12.27 | LAMMPS 输入脚本编写与 NVT 模拟 | [查看笔记](./LAMMPS学习笔记/Day4/) | [查看代码](./03_ASE与LAMMPS/Day04/) | ✅ |
 
 ✅ 已完成　🟡 学习中　⬜ 待学习
 
@@ -50,6 +51,40 @@
 - [x] 计算磨粒平均 Z 坐标的变化量
 - [x] Day03 综合测试
 
+### Day 04 · LAMMPS 输入脚本编写与模拟实践
+
+- [x] LAMMPS 模拟环境初始化与单位制设置
+- [x] 原子风格与周期性边界条件设置
+- [x] 读取初始结构与定义原子质量
+- [x] 使用 lattice custom 自定义晶格
+- [x] 理解晶格基矢与基底原子的定义
+- [x] 使用 region 定义长方体与圆锥体区域
+- [x] 使用 union 合并区域并创建粗糙 Co 基底
+- [x] DeepMD 势函数与元素映射设置
+- [x] 邻居列表设置与重叠原子检查
+- [x] 初始速度与时间步长设置
+- [x] NVT 系综与温度控制
+- [x] Z 方向反射墙设置
+- [x] 热力学信息与原子轨迹输出
+- [x] 独立编写输入脚本并完成模拟测试
+
+#### 综合测试结果
+
+| 参数 | 数值 |
+| --- | --- |
+| 单位制 | real |
+| 原子风格 | full |
+| 边界条件 | p p f |
+| 势函数 | DeepMD |
+| 体系原子总数 | 3583 |
+| 新建 Co 原子数 | 1457 |
+| 时间步长 | 0.25 fs |
+| 目标温度 | 300 K |
+| 运行步数 | 200 steps |
+| 模拟时长 | 50 fs |
+| 运行状态 | ✅ 正常完成 |
+
+
 #### 实践脚本
 
 | 脚本 | 功能 |
@@ -58,3 +93,6 @@
 | [02_select_O.py](./03_ASE与LAMMPS/Day03/02_select_O.py) | 原子筛选与完整分子提取 |
 | [03_compare.py](./03_ASE与LAMMPS/Day03/03_compare.py) | 下压前后模型对比 |
 | [04_day3_test.py](./03_ASE与LAMMPS/Day03/04_day3_test.py) | 综合测试 |
+| [in.initialize](./03_ASE与LAMMPS/Day04/in.initialize) | 模拟环境初始化与粗糙 Co 基底构建 |
+| [sio2f_swap.in](./03_ASE与LAMMPS/Day04/sio2f_swap.in) | 抛光模拟参考脚本与命令学习 |
+| [in.day04](./03_ASE与LAMMPS/Day04/self_test/in.day04) | Day04 综合测试与 NVT 模拟 |
