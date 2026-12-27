@@ -1,0 +1,60 @@
+echo            screen
+units           real
+atom_style      full
+boundary        p p f
+read_data       SiO2-hh_mol.data
+
+mass 1  12.0107
+mass 2  15.9994
+mass 3  14.0067
+mass 4  1.00794
+mass 5  15.9994
+mass 6  28.0855
+mass 7  58.9332
+mass 8  15.9994
+mass 9  1.008
+mass 10 15.9994
+
+lattice         custom 1.0 &
+                a1 2.5007836819  0.0000000000  0.0000000000 &
+                a2 -1.2503918409 2.1657421979  0.0000000000 &
+                a3 0.0000000000  0.0000000000  4.0333309174 &
+                basis 0.666666664 0.333333327 0.750000000 &
+                basis 0.333333327 0.666666655 0.250000000
+
+variable        zbottom equal -30.9708597320845342
+variable        zbase   equal -20.0
+variable        xlo equal -0.7642273833208009
+variable        xhi equal 34.80252738331971
+variable        ylo equal -0.8824527979945529
+variable        yhi equal 40.18645279799565
+
+region          Co_base block ${xlo} ${xhi} ${ylo} ${yhi} &
+                ${zbottom} ${zbase} units box
+
+region          b1  cone z  3.5  4.0  3.2 0.0 -20.0 -13.0 units box
+region          b2  cone z 12.5  5.0  4.0 0.0 -20.0 -12.0 units box
+region          b3  cone z 23.0  4.5  2.8 0.0 -20.0 -14.0 units box
+region          b4  cone z 30.5 10.0  3.4 0.0 -20.0 -12.5 units box
+region          b5  cone z  6.0 15.0  4.1 0.0 -20.0 -13.2 units box
+region          b6  cone z 17.0 14.5  3.0 0.0 -20.0 -12.2 units box
+region          b7  cone z 26.0 20.0  4.0 0.0 -20.0 -13.8 units box
+region          b8  cone z  3.0 26.0  2.7 0.0 -20.0 -12.4 units box
+region          b9  cone z 12.5 26.0  3.6 0.0 -20.0 -13.5 units box
+region          b10 cone z 22.0 29.0  4.2 0.0 -20.0 -12.0 units box
+region          b11 cone z  7.0 36.0  3.3 0.0 -20.0 -12.8 units box
+region          b12 cone z 18.0 36.0  3.8 0.0 -20.0 -13.5 units box
+region          b13 cone z 29.0 35.0  3.5 0.0 -20.0 -12.3 units box
+
+region          Co_all union 14 &
+                Co_base &
+                b1 b2 b3 b4 b5 b6 b7 &
+                b8 b9 b10 b11 b12 b13
+
+create_atoms 7 region Co_all
+
+# 练习
+dump            eq all custom 100 day04_test.lammpstrj &
+                id mol type x y z vx vy vz fx fy fz
+dump_modify     eq element C O N H O Si Co O H O sort id
+

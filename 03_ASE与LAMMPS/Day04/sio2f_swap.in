@@ -1,0 +1,291 @@
+# LAMMPS 开放体系 CMP 输入脚本（DeepMD 版，H2O2+H2O 体系）
+# 流程：300 K 初始平衡 -> 下压 -> 强化抛光（每 10 ps 做一次"删除+等量置换"）-> 快速抬升
+# 模型：combVIIIIgly8000.pb
+# 原子类型映射：
+# 1 C / 2 O(H2O) / 3 N / 4 H / 5 O(SiO2) / 6 Si / 7 Co / 8 O(备用) / 9 H(备用) / 10 O(过氧)
+#
+# 置换规则（每 10 ps = 40000 步执行一次）：
+#   删1：孤立且氧化的 Co（3.0 A 内无 Co 邻居 且 2.3 A 内 O 配位 >=3）= 溶解态 Co
+#   删2：溶解 Co 2.3 A 配位壳内的溶液 O 所在分子（整分子删除，mol yes）
+#   删3：已分解 H2O2（过氧 O 在 1.8 A 内找不到过氧搭档，整分子删除）
+#   补：随机插入新鲜 H2O2/H2O，把完好 H2O2 数补回 70、完好 H2O 数补回 215
+#   删除均用 compress no：旧原子编号保留，新插入原子编号从当前最大值递增，
+#   OVITO 里按 ParticleIdentifier > 3583 即可高亮所有后插入分子。
+#
+# 注意：本脚本依赖 compute coord/atom 的 group 关键字（LAMMPS 2021+ 均有）
+
+echo            screen
+units           real
+atom_style      full
+boundary        p p f
+
+# ============================================================
+# 0. 读取初始结构（带分子 ID 的 data）并创建不规则 Co 基底
+# ============================================================
+read_data       SiO2-hh_mol.data
+
+mass            1 12.0107  # C
+mass            2 15.9994  # O (H2O)
+mass            3 14.0067  # N
+mass            4 1.00794  # H
+mass            5 15.9994  # O (SiO2)
+mass            6 28.0855  # Si
+mass            7 58.9332  # Co
+mass            8 15.9994  # O (备用)
+mass            9 1.008    # H (备用)
+mass            10 15.9994 # O (过氧)
+
+
+lattice         custom 1.0 &
+                a1 2.5007836819  0.0000000000  0.0000000000 &
+                a2 -1.2503918409 2.1657421979  0.0000000000 &
+                a3 0.0000000000  0.0000000000  4.0333309174 &
+                basis 0.666666664 0.333333327 0.750000000 &
+                basis 0.333333327 0.666666655 0.250000000
+
+variable        zbottom equal -30.9708597320845342
+variable        zbase   equal -20.0
+variable        xlo equal -0.7642273833208009
+variable        xhi equal 34.80252738331971
+variable        ylo equal -0.8824527979945529
+variable        yhi equal 40.18645279799565
+
+region          Co_base block ${xlo} ${xhi} ${ylo} ${yhi} &
+                ${zbottom} ${zbase} units box
+
+region          b1  cone z  3.5  4.0  3.2 0.0 -20.0 -13.0 units box
+region          b2  cone z 12.5  5.0  4.0 0.0 -20.0 -12.0 units box
+region          b3  cone z 23.0  4.5  2.8 0.0 -20.0 -14.0 units box
+region          b4  cone z 30.5 10.0  3.4 0.0 -20.0 -12.5 units box
+region          b5  cone z  6.0 15.0  4.1 0.0 -20.0 -13.2 units box
+region          b6  cone z 17.0 14.5  3.0 0.0 -20.0 -12.2 units box
+region          b7  cone z 26.0 20.0  4.0 0.0 -20.0 -13.8 units box
+region          b8  cone z  3.0 26.0  2.7 0.0 -20.0 -12.4 units box
+region          b9  cone z 12.5 26.0  3.6 0.0 -20.0 -13.5 units box
+region          b10 cone z 22.0 29.0  4.2 0.0 -20.0 -12.0 units box
+region          b11 cone z  7.0 36.0  3.3 0.0 -20.0 -12.8 units box
+region          b12 cone z 18.0 36.0  3.8 0.0 -20.0 -13.5 units box
+region          b13 cone z 29.0 35.0  3.5 0.0 -20.0 -12.3 units box
+
+region          Co_all union 14 &
+                Co_base &
+                b1 b2 b3 b4 b5 b6 b7 &
+                b8 b9 b10 b11 b12 b13
+
+create_atoms    7 region Co_all
+
+# 全过程使用 DeepMD 势 combVIIIIgly8000.pb
+# pair_coeff 元素顺序 = LAMMPS 类型 1..10 的映射（同名元素共用模型内同一类型）
+pair_style      deepmd combVIIIIgly8000.pb  # 指定原子间相互作用模型，使用 DeepMD potential深度学习势函数
+pair_coeff      * * C O N H O Si Co O H O   # 告诉 DeepMD 模型，每一种原子类型对应什么元素
+
+neighbor        2.0 bin                     # 将模拟空间划分为小区域来搜索邻居 2.0Å 为额外的缓冲距离
+neigh_modify    every 1 delay 0 check yes   # 每隔1个时间步考虑是否重建，不额外延迟检查并根据原子位移判断是否需要重建
+
+# 必须在力场定义之后执行
+delete_atoms    overlap 0.8 all all     # 删除原子距离小于 0.8Å 的原子
+
+thermo_modify   lost warn flush yes
+
+# ============================================================
+# 1. 初始 300 K NVT 平衡：10000 步 × 0.25 fs = 2.5 ps
+# ============================================================
+timestep        0.25
+velocity        all create 300.0 12345 mom yes rot yes dist gaussian loop local
+fix             eq_nvt all nvt temp 300.0 300.0 100.0
+
+# z 方向双侧反射墙，防止初始结构近重叠原子被打飞出盒
+fix             eq_wall all wall/reflect zlo EDGE zhi EDGE
+
+thermo          50
+thermo_style    custom step temp pe ke etotal press vol density atoms
+
+dump            eq all custom 50 sio2_co_h2o.lammpstrj &
+                id mol type x y z fx fy fz
+dump_modify     eq element C O N H O Si Co O H O sort id
+
+run             10000
+
+unfix           eq_nvt
+unfix           eq_wall
+undump          eq
+
+# ============================================================
+# 2. 下压阶段：8000 步 × 0.5 fs = 4 ps
+# ============================================================
+# 分组按实际类型：溶液 = type 2/4/10（含过氧 O）
+group           gd type 7
+group           gx type 5 6
+group           bj union gx gd
+group           free subtract all bj
+group           sio2 type 5 6
+group           solv type 2 4 10
+group           co type 7
+group           coh2o union co solv
+
+region          mobile block INF INF INF INF -25 18 units box
+group           mobile region mobile
+group           freez subtract all mobile
+
+velocity        mobile create 300.0 666 rot yes dist gaussian loop local
+velocity        freez set 0.0 0.0 0.0
+
+compute         freetemp free temp
+compute         cotemp co temp
+compute         bjtemp bj temp
+compute         solvtemp solv temp
+compute         ctemp sio2 temp
+compute         coh2otemp coh2o temp
+
+fix             freez freez setforce 0.0 0.0 0.0
+fix             zwalls all wall/reflect zlo EDGE zhi EDGE
+
+# 必须在创建 fix move 之前设置本阶段时间步长
+timestep        0.5
+
+fix             down_nvt coh2o nvt temp 300.0 300.0 100.0
+fix             down_move sio2 move linear 0.0 0.0 -0.001
+
+thermo          100
+thermo_style    custom step c_cotemp c_solvtemp c_coh2otemp c_ctemp &
+                c_freetemp c_bjtemp temp etotal pe ke time
+
+dump            down all custom 500 rea.xyz2 id mol type x y z
+dump_modify     down element C O N H O Si Co O H O sort id
+
+run             8000
+write_data      down1.data
+
+unfix           down_move
+unfix           down_nvt
+unfix           zwalls
+unfix           freez
+undump          down
+
+# ============================================================
+# 3. 强化抛光 + 开放体系置换：5 循环 × 40000 步 = 50 ps
+#    每循环开始执行一次"删除 + 等量置换"，再跑 10 ps
+# ============================================================
+# 固定 Co 底部两层
+region          r_co_fix block INF INF INF INF -30.0 -26.0 units box
+group           tmp_fix region r_co_fix
+group           co_fix intersect co tmp_fix
+group           tmp_fix delete
+group           co_free subtract co co_fix
+
+# 抛光阶段活动原子：动态组，z>-26 的所有原子（新插入分子自动被恒温积分）
+variable        v_act atom z>-26.0
+group           active dynamic all var v_act every 10
+# 抬升阶段需要恒温的原子，不含 SiO2 和固定 Co
+variable        v_up atom (z>-26.0)&&(type!=5)&&(type!=6)
+group           mobile_up dynamic all var v_up every 10
+
+velocity        all create 300.0 12345 mom yes rot yes dist gaussian loop local
+velocity        co_fix set 0.0 0.0 0.0
+
+compute         co_fy co reduce sum fy
+compute         co_fz co reduce sum fz
+variable        fy_co equal c_co_fy
+variable        fz_co equal c_co_fz
+
+fix             co_hold co_fix setforce 0.0 0.0 0.0
+fix             polish_nvt active nvt temp 300.0 300.0 100.0
+fix             polish_wall all wall/reflect zlo EDGE zhi EDGE
+fix             polish_force sio2 addforce 0.0 1.0 -0.25
+
+timestep        0.25
+thermo          100
+thermo_style    custom step temp pe ke etotal press v_fy_co v_fz_co atoms
+
+dump            polish all custom 100 dump_polish.lammpstrj &
+                id mol type x y z
+dump_modify     polish element C O N H O Si Co O H O sort id
+
+# ---------- 置换判据所需的 compute 与动态组 ----------
+group           peroxO type 10
+group           owat   type 2
+group           hsolv  type 4
+group           osolv  type 2 10
+group           allO   type 2 5 8 10
+
+compute         c_coCo  co coord/atom cutoff 3.0                # Co 的 Co 配位
+compute         c_coO   co coord/atom cutoff 2.3 group allO     # Co 的 O 配位
+compute         c_oo    peroxO coord/atom cutoff 1.8 group peroxO  # 过氧 O 的过氧配位（必须 group peroxO：否则把自己键合的 H(1.0A) 也数进去，分解的 O 永远判"完好"）
+compute         c_oH    owat coord/atom cutoff 1.3 group hsolv  # 水 O 的 H 配位
+
+# 删除候选 1：孤立且氧化的 Co
+variable        v_delCo atom (type==7)&&(c_c_coCo==0)&&(c_c_coO>=3)
+group           delCo dynamic all var v_delCo every 100
+# 删除候选 2：已分解 H2O2 的过氧 O
+variable        v_deadO atom (type==10)&&(c_c_oo==0)
+group           deadO dynamic all var v_deadO every 100
+# 删除候选 3：溶解 Co 配位壳内的溶液 O（其所在分子整删）
+compute         c_shell osolv coord/atom cutoff 2.3 group delCo
+variable        v_shell atom ((type==2)||(type==10))&&(c_c_shell>0)
+group           delShell dynamic all var v_shell every 100
+
+# 完好分子计数（置换补给量的依据）
+variable        v_intactO atom (type==10)&&(c_c_oo>=1)
+group           intactO dynamic all var v_intactO every 100
+variable        v_intactW atom (type==2)&&(c_c_oH==2)
+group           intactW dynamic all var v_intactW every 100
+
+# ---------- 置换参数 ----------
+molecule        h2o2mol h2o2.mol
+molecule        h2omol  h2o.mol
+region          buffer block INF INF INF INF -8.0 2.0 units box   # 液层中部缓冲带
+
+variable        TG_H2O2 equal 70        # 完好 H2O2 目标数（初始值）
+variable        TG_H2O  equal 215       # 完好 H2O 目标数（初始值）
+variable        NCYC    equal 5         # 5 次置换 × 10 ps = 50 ps
+
+variable        cyc equal 0             # 必须 equal 起步：index 不能再被重定义为 equal（LAMMPS 硬报错）
+label           cycle
+variable        cyc equal ${cyc}+1
+
+run             0 post no               # 刷新动态组与各 compute
+
+variable        nDelCo   equal count(delCo)
+variable        nDeadO   equal count(deadO)
+variable        nShell   equal count(delShell)
+variable        nAddH2O2 equal round(v_TG_H2O2-count(intactO)/2)
+variable        nAddH2O  equal round(v_TG_H2O-count(intactW))
+
+# 删除（compress no 保留旧编号 -> 新插入原子获得全新大编号）
+delete_atoms    group delCo compress no
+delete_atoms    group delShell mol yes compress no
+delete_atoms    group deadO mol yes compress no
+
+# 补充新鲜分子（overlap 保护防重叠，maxtry 防死循环；放不满就少放，下轮再补）
+variable        s1 equal 12345+${cyc}
+variable        s2 equal 98765+${cyc}
+if              "${nAddH2O2} > 0" then "create_atoms 0 random ${nAddH2O2} ${s1} buffer mol h2o2mol ${s2} overlap 2.2 maxtry 500"
+if              "${nAddH2O} > 0" then "create_atoms 0 random ${nAddH2O} ${s1} buffer mol h2omol ${s2} overlap 2.0 maxtry 500"
+
+print           "CYCLE ${cyc}: delCo=${nDelCo} deadO=${nDeadO} shellO=${nShell} addH2O2=${nAddH2O2} addH2O=${nAddH2O} atoms=$(count(all))"
+write_restart   swap_${cyc}.restart
+
+run             40000                   # 10 ps
+if              "${cyc} < ${NCYC}" then "jump SELF cycle"
+
+write_data      polish_done.data
+
+unfix           polish_force
+unfix           polish_wall
+undump          polish
+
+# ============================================================
+# 4. 快速抬升分离：9000 步 × 0.25 fs = 2.25 ps
+# ============================================================
+unfix           polish_nvt
+
+fix             lift_nvt mobile_up nvt temp 300.0 300.0 100.0
+fix             lift_wall mobile_up wall/reflect zlo EDGE zhi EDGE
+fix             lift sio2 move linear 0.0 0.0 0.01
+
+dump            lift all custom 50 dump_lift.lammpstrj &
+                id mol type x y z
+dump_modify     lift element C O N H O Si Co O H O sort id
+
+run             9000
+write_data      polish_lift_final.data
