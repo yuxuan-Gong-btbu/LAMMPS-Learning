@@ -127,9 +127,10 @@ region          mobile block INF INF INF INF -25 18 units box
 group           mobile region mobile
 group           freez subtract all mobile
 
-velocity        mobile create 300.0 666 rot yes dist gaussian loop local
+velocity        mobile create 300.0 666 rot yes dist gaussian loop local    # 消除体系整体角动量,使用高斯分布生成速度,各处理器为本地原子生成速度
 velocity        freez set 0.0 0.0 0.0
 
+# compute ID group-ID style
 compute         freetemp free temp
 compute         cotemp co temp
 compute         bjtemp bj temp
@@ -143,6 +144,7 @@ fix             zwalls all wall/reflect zlo EDGE zhi EDGE
 # 必须在创建 fix move 之前设置本阶段时间步长
 timestep        0.5
 
+# fix ID group-ID linear vx vy vz
 fix             down_nvt coh2o nvt temp 300.0 300.0 100.0
 fix             down_move sio2 move linear 0.0 0.0 -0.001
 

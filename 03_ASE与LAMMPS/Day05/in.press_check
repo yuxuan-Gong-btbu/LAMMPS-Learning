@@ -1,0 +1,40 @@
+# Day05 | 只演示指定运动和温度读数。没有 DeepMD 相互作用，不用于真实下压或续算。
+# 在 Day05 目录运行。复用你已写好的分组，避免重新建模。
+include in.groups
+
+# 从原始输入恢复晶格间距。这里不会再创建原子。
+lattice custom 1.0 &
+        a1 2.5007836819 0.0 0.0 &
+        a2 -1.2503918409 2.1657421979 0.0 &
+        a3 0.0 0.0 4.0333309174 &
+        basis 0.666666664 0.333333327 0.750000000 &
+        basis 0.333333327 0.666666655 0.250000000
+pair_style zero 8.0
+pair_coeff * *
+
+# 1. 仿照第一行，用 intersect 选出同时属于 sio2 和 freez 的原子，命名为 cap。
+group baseCo intersect co freez
+group cap intersect sio2 freez
+
+# 2. 给 mobile 创建 300 K 初速度，再将 freez 的速度置零。参考原脚本第 130–131 行。
+velocity        mobile create 300.0 666 rot yes dist gaussian loop local
+velocity        freez set 0.0 0.0 0.0
+
+# 3. 仿照 Tmob，分别定义 Tbase、Tcap、Tsolv，对应 baseCo、cap、solv。
+compute     Tmob mobile temp
+compute     Tbase baseCo temp
+compute     Tcap cap temp
+compute     Tsolv solv temp
+
+# 这里只给磨粒指定运动。Co 与溶液没有积分器，因此它们的位置不会更新。
+fix hold freez setforce 0.0 0.0 0.0
+timestep 0.5
+# 4. 写出原脚本第 147 行。第一次保留默认单位，第二次只在末尾追加 units box。
+fix     down_move sio2 move linear 0.0 0.0 -0.001 units box
+
+# 下方已给好。xcm 取质心，$() 在执行到这一行时保存初始值。
+variable dzBase equal xcm(baseCo,z)-$(xcm(baseCo,z):%.16g)
+variable dzCap  equal xcm(cap,z)-$(xcm(cap,z):%.16g)
+thermo 50
+thermo_style custom step temp c_Tmob c_Tbase c_Tcap c_Tsolv v_dzBase v_dzCap
+run 100 post no

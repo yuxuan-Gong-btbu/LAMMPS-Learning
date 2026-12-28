@@ -1,0 +1,32 @@
+# Day05 下压开始时的分组练习，坐标取自 rea.xyz2 第 10000 步。
+# 这份快照仅供筛选原子，未保存速度，不用于续算。
+echo screen
+units real
+atom_style full
+boundary p p f
+read_data step10000_groups.data
+
+# 先读懂这三行，gd 为 Co，gx 为磨粒，bj 合并两组。
+group gd type 7
+group gx type 5 6
+group bj union gx gd
+
+# 练习 1  从 all 中去掉 bj，得到 free。请在空行写一条 group 命令。
+group free subtract all bj
+
+# 这四行保留原脚本的组名，便于对照运行日志。
+group sio2 type 5 6
+group solv type 2 4 10
+group co type 7
+group coh2o union co solv
+
+# 下面第一处 mobile 是区域名。x、y 不限，z 取 -25 至 18 Å。
+region mobile block INF INF INF INF -25 18 units box
+
+# 练习 2  将这个区域里的原子选为 mobile 组。
+group mobile region mobile
+
+# 练习 3  从 all 中去掉 mobile 组，得到 freez。
+group freez subtract all mobile
+
+# 到此结束。直接检查终端中各行 atoms in group，无需 run。
