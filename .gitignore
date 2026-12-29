@@ -36,3 +36,9 @@ venv/
 # 忽略 Obsidian 软件配置和回收站
 /LAMMPS学习笔记/.obsidian/
 /LAMMPS学习笔记/.trash/
+
+# 允许上传 PDF 格式的学习笔记
+!/LAMMPS学习笔记/**/*.pdf
+
+# 允许上传 ASE 实践中的可视化图片
+!/03_ASE与LAMMPS/Day06/*.png

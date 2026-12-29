@@ -14,7 +14,7 @@
 | 12.26 | LAMMPS 数据读取、原子筛选与模型对比 | [查看笔记](./LAMMPS学习笔记/Day3/) | [查看代码](./03_ASE与LAMMPS/Day03/) | ✅ |
 | 12.27 | LAMMPS 输入脚本编写与 NVT 模拟 | [查看笔记](./LAMMPS学习笔记/Day4/) | [查看代码](./03_ASE与LAMMPS/Day04/) | ✅ |
 | 12.28 | 原子分组、磨粒下压与位移验证 | [查看笔记](./LAMMPS学习笔记/Day5/) | [查看代码](./03_ASE与LAMMPS/Day05/) | ✅ |
-
+| 12.29 | ASE 自主学习与原子模拟实践 | [学习笔记](./LAMMPS学习笔记/Day6/ASE%20学习%20day6.pdf) | [查看代码](./03_ASE与LAMMPS/Day06/) | ✅ |
 ✅ 已完成　🟡 学习中　⬜ 待学习
 
 ## 二、学习内容
@@ -138,6 +138,57 @@
 > 本次对照实验采用 pair_style zero，仅用于验证运动控制命令及单位设置，
 > 未引入真实原子间相互作用。
 
+### Day 06 · ASE 自主学习与原子模拟实践
+
+通过自主阅读 ASE 官方文档与教程，学习原子结构操作、
+计算器调用、几何优化及表面吸附体系的构建。
+
+#### 01 · Atoms and Calculators
+
+- [x] 创建 N₂ 分子结构
+- [x] 理解 Atoms 与 Calculator 的关系
+- [x] 使用 EMT 计算器计算体系势能与原子受力
+- [x] 改变原子间距并计算对应的势能
+- [x] 使用 Trajectory 保存与读取原子结构
+- [x] 使用 Matplotlib 绘制结合能曲线
+- [x] 估算分子解离能
+
+#### 02 · H₂O Structure Optimization
+
+- [x] 手动构建水分子初始结构
+- [x] 设置真空层与分子居中
+- [x] 使用 GPAW 计算体系势能
+- [x] 使用 BFGS 算法进行几何结构优化
+- [x] 读取优化轨迹与计算分子键角
+- [x] 使用 ASE 内置分子数据库
+
+#### 03 · Manipulating Atoms
+
+- [x] 使用分数坐标定义原子位置
+- [x] 构建与扩建 Ni 晶胞
+- [x] 使用矩阵运算进行坐标转换
+- [x] 向已有体系中添加 Ag 原子
+- [x] 构建 Ni(111) 表面
+- [x] 使用 rotate 旋转水分子层
+- [x] 使用 wrap 将原子映射回晶胞
+- [x] 调整晶胞尺寸并匹配界面结构
+- [x] 构建 Ni–H₂O 固液界面
+
+#### 04 · N₂ Adsorption on Cu(111)
+
+- [x] 构建 Cu(111) 表面模型
+- [x] 使用 add_adsorbate 添加吸附分子
+- [x] 使用 FixAtoms 设置原子约束
+- [x] 使用 QuasiNewton 进行结构优化
+- [x] 计算 N₂ 分子在 Cu 表面的吸附能
+- [x] 使用 VelocityVerlet 进行 N₂ 分子动力学模拟
+
+#### 学习资料
+
+- [ASE 官方文档](https://ase-lib.org/)
+- [ASE 官方教程](https://ase-lib.org/tutorials/tutorials.html)
+- [Day06 自主学习笔记（PDF）](./LAMMPS学习笔记/Day6/ASE%20学习%20day6.pdf)
+
 #### 实践脚本
 
 | 脚本 | 功能 |
@@ -152,3 +203,7 @@
 | [in.groups](./03_ASE与LAMMPS/Day05/in.groups) | 原子类型分组、空间区域筛选与集合运算 |
 | [in.press_check](./03_ASE与LAMMPS/Day05/in.press_check) | 磨粒下压运动控制与单位对照实验 |
 | [check_press.py](./03_ASE与LAMMPS/Day05/check_press.py) | ASE 原子 ID 对齐、下压位移验证与周期性距离计算 |
+| [01-atoms-and-calculators.py](./03_ASE与LAMMPS/Day06/01-atoms-and-calculators.py) | ASE 计算器与结合能曲线绘制 |
+| [02-h2o-structure.py](./03_ASE与LAMMPS/Day06/02-h2o-structure.py) | GPAW 计算与水分子结构优化 |
+| [03-manipulating-atoms.py](./03_ASE与LAMMPS/Day06/03-manipulating-atoms.py) | 原子结构操作与 Ni–H₂O 界面构建 |
+| [N2Cu.pyx.py](./03_ASE与LAMMPS/Day06/N2Cu.pyx.py) | N₂ 表面吸附与分子动力学模拟 |
