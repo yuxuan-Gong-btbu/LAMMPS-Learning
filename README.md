@@ -14,7 +14,7 @@
 | 12.26 | LAMMPS 数据读取、原子筛选与模型对比 | [查看笔记](./LAMMPS学习笔记/Day3/) | [查看代码](./03_ASE与LAMMPS/Day03/) | ✅ |
 | 12.27 | LAMMPS 输入脚本编写与 NVT 模拟 | [查看笔记](./LAMMPS学习笔记/Day4/) | [查看代码](./03_ASE与LAMMPS/Day04/) | ✅ |
 | 12.28 | 原子分组、磨粒下压与位移验证 | [查看笔记](./LAMMPS学习笔记/Day5/) | [查看代码](./03_ASE与LAMMPS/Day05/) | ✅ |
-| 12.29 | ASE 自主学习与原子模拟实践 | [学习笔记](./LAMMPS学习笔记/Day6/ASE%20学习%20day6.pdf) | [查看代码](./03_ASE与LAMMPS/Day06/) | ✅ |
+| 12.29 | ASE 自主学习与原子模拟实践 | [学习笔记](./LAMMPS学习笔记/Day6/ASE%20学习%20day6.pdf) | [查看代码](./03_ASE与LAMMPS/Day06-官方入门教程/) | ✅ |
 ✅ 已完成　🟡 学习中　⬜ 待学习
 
 ## 二、学习内容
@@ -203,7 +203,8 @@
 | [in.groups](./03_ASE与LAMMPS/Day05/in.groups) | 原子类型分组、空间区域筛选与集合运算 |
 | [in.press_check](./03_ASE与LAMMPS/Day05/in.press_check) | 磨粒下压运动控制与单位对照实验 |
 | [check_press.py](./03_ASE与LAMMPS/Day05/check_press.py) | ASE 原子 ID 对齐、下压位移验证与周期性距离计算 |
-| [01-atoms-and-calculators.py](./03_ASE与LAMMPS/Day06/01-atoms-and-calculators.py) | ASE 计算器与结合能曲线绘制 |
-| [02-h2o-structure.py](./03_ASE与LAMMPS/Day06/02-h2o-structure.py) | GPAW 计算与水分子结构优化 |
-| [03-manipulating-atoms.py](./03_ASE与LAMMPS/Day06/03-manipulating-atoms.py) | 原子结构操作与 Ni–H₂O 界面构建 |
-| [N2Cu.pyx.py](./03_ASE与LAMMPS/Day06/N2Cu.pyx.py) | N₂ 表面吸附与分子动力学模拟 |
+| [01-atoms-and-calculators.py](./03_ASE与LAMMPS/Day06-官方入门教程/01-atoms-and-calculators.py) | ASE 计算器与结合能曲线绘制 |
+| [02-h2o-structure.py](./03_ASE与LAMMPS/Day06-官方入门教程/02-h2o-structure.py) | GPAW 计算与水分子结构优化 |
+| [03-manipulating-atoms.py](./03_ASE与LAMMPS/Day06-官方入门教程/03-manipulating-atoms.py) | 原子结构操作与 Ni–H₂O 界面构建 |
+| [00-N2Cu.pyx.py](./03_ASE与LAMMPS/Day06-官方入门教程/00-N2Cu.pyx.py) | N₂ 表面吸附与分子动力学模拟 |
+| [06-nanoparticle.py](./03_ASE与LAMMPS/Day06-官方入门教程/06-nanoparticle.py) | 使用 ASE 构建银纳米粒子模型 |
